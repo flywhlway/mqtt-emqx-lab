@@ -103,8 +103,10 @@ class Pipeline:
 
     # ---------- ClickHouse ----------
     async def ch(self, sql: str, **params: Any) -> list[dict[str, Any]]:
+        # prefer_column_name_to_alias：SELECT 里把列转成毫秒并沿用原列名作别名时，WHERE 仍按原列比较。
+        # 不开的话别名会遮住同名列，时间过滤条件形同虚设（窗口聚合查询曾因此返回了全部历史）。
         q = {"database": settings.clickhouse_db, "default_format": "JSON",
-             "output_format_json_quote_64bit_integers": "0"}
+             "output_format_json_quote_64bit_integers": "0", "prefer_column_name_to_alias": "1"}
         q.update({f"param_{k}": str(v) for k, v in params.items()})
         resp = await self.http.post(
             f"http://{settings.clickhouse_host}:{settings.clickhouse_http_port}/", params=q, content=sql,
@@ -187,7 +189,8 @@ class Pipeline:
                         params={"get": ",".join(want[:12])})).json()
                     for m in vals:
                         if m["id"].endswith("numLateRecordsDropped"):
-                            late = max(late, int(m.get("max", 0) or 0))
+                            # 同一算子的各并行子任务求和；聚合与告警两条支路各算各的，取较大的一条避免重复计数
+                            late = max(late, int(m.get("sum", m.get("max", 0)) or 0))
                         elif m.get("max") not in (None, "NaN") and float(m["max"]) > 0:
                             watermark = max(watermark or 0, int(float(m["max"])))
             except Exception as exc:  # noqa: BLE001

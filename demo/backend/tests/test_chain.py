@@ -132,11 +132,14 @@ def test_security_audit_and_tls(lab):
 @pytest.mark.slow
 def test_flink_window_alert(lab, vehicle):
     """持续超速：Flink 10 秒窗口的平均车速超过 120 km/h 时产生窗口告警。"""
+    started = int(time.time() * 1000)
     lab.post(f"/sim/devices/{vehicle}/faults", {"fault": "overspeed", "duration_s": 70})
 
     def alert():
-        return [a for a in lab.get("/pipeline/alerts", limit=200, source="flink") if a["device_id"] == vehicle]
+        return [a for a in lab.get("/pipeline/alerts", limit=200, source="flink")
+                if a["device_id"] == vehicle and a["alert_ts"] >= started]
     alerts = lab.wait(alert, 90, interval=2, what="Flink 窗口告警")
     assert alerts[0]["rule"] == "sustained_overspeed" and alerts[0]["value"] > 120
     agg = lab.get("/pipeline/agg", device_id=vehicle, minutes=5)
     assert agg and max(a["avg_speed"] for a in agg) > 120
+    assert len(agg) <= 31 and {a["device_id"] for a in agg} == {vehicle}, "时间与设备过滤都要生效"

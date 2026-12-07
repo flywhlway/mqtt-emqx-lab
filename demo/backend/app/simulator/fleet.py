@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import time
 from collections import OrderedDict
 from collections.abc import Callable
 from typing import Any
@@ -23,7 +24,8 @@ class Fleet:
         self.api = api
         self.emit_event = emit_event
         self.devices: dict[str, Device] = {}
-        self._next = {"veh": 1, "pile": 1, "sensor": 1}
+        self._next = {"veh": 1, "pile": 1, "sensor": 1}      # 设备 ID 的序号
+        self._display = {"veh": 1, "pile": 1, "sensor": 1}   # 显示名里的序号，始终连续
         self.traces: OrderedDict[str, dict[str, Any]] = OrderedDict()
 
     def _record_trace(self, rec: dict[str, Any]) -> None:
@@ -41,12 +43,14 @@ class Fleet:
         for _ in range(count):
             n = self._next[kind]
             self._next[kind] += 1
+            shown = self._display[kind]
+            self._display[kind] += 1
             device_id = ID_FORMAT[kind].format(n)
             cfg = DeviceConfig(**(config.__dict__ if config else {}))
             if kind != "veh" and config is None:
                 cfg.interval_s = 2.0
             dev = KINDS[kind](device_id=device_id, kind=kind, tenant=settings.tenant,
-                              name=NAME_FORMAT[kind].format(n), config=cfg,
+                              name=NAME_FORMAT[kind].format(shown), config=cfg,
                               emit_event=self.emit_event, record_trace=self._record_trace)
             # 设备入网登记：把一机一密的凭据写进 EMQX 的内置认证库
             await self.api.upsert_user(device_id, settings.device_secret(device_id))
@@ -58,6 +62,16 @@ class Fleet:
                 if i % 20 == 19:
                     await asyncio.sleep(0.2)  # 分批上线，别让模拟器自己制造连接风暴
         return created
+
+    def reserve_dynamic_ids(self) -> None:
+        """默认车队建好后调用：之后新增的设备改用带启动时间的序号段。
+
+        默认车队的 ID 每次启动都一样（文档和实验里好引用）；临时加的设备如果也从小号排起，
+        后端重启后就会复用以前的 ID，和数仓里上一批同名设备的历史数据混在一起。
+        """
+        base = (int(time.time()) % 100_000_000) * 1000
+        for kind in self._next:
+            self._next[kind] = base + 1
 
     def get(self, device_id: str) -> Device:
         dev = self.devices.get(device_id)

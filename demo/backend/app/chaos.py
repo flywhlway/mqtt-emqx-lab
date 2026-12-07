@@ -22,6 +22,8 @@ from typing import Any
 
 log = logging.getLogger("chaos")
 
+GHOST_MAX_S = 300  # 幽灵连接最多保留多久（正常情况下 EMQX 会在 1.5 倍 Keep Alive 内关掉它）
+
 
 @dataclass
 class Policy:
@@ -54,6 +56,7 @@ class Link:
     bytes_s2c: int = 0
     dropped_c2s: int = 0
     dropped_s2c: int = 0
+    ghost: bool = False  # 客户端已放弃、但 Broker 还不知道的「幽灵连接」
     writers: list[asyncio.StreamWriter] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
@@ -67,6 +70,7 @@ class Link:
             "bytes_s2c": self.bytes_s2c,
             "dropped_c2s": self.dropped_c2s,
             "dropped_s2c": self.dropped_s2c,
+            "ghost": self.ghost,
         }
 
 
@@ -212,7 +216,20 @@ class ChaosProxy:
             link.writers.append(up_writer)
             c2s = asyncio.create_task(self._pump(reader, up_writer, link, "c2s", first))
             s2c = asyncio.create_task(self._pump(up_reader, writer, link, "s2c", b""))
-            _, pending = await asyncio.wait({c2s, s2c}, return_when=asyncio.FIRST_COMPLETED)
+            done, pending = await asyncio.wait({c2s, s2c}, return_when=asyncio.FIRST_COMPLETED)
+            if c2s in done and s2c not in done:
+                policy = self.policy_for(link.key)
+                if policy is not None and policy.drop_c2s:
+                    # 客户端在上行黑洞里放弃了这条连接（比如进了隧道）。真实网络中它的 FIN/RST 到不了 Broker，
+                    # Broker 那头的连接会一直「活着」，直到 Keep Alive 超时或被同 Client ID 的新连接接管。
+                    # 所以这里不关上游，只是继续丢弃下行数据，等 EMQX 自己把它关掉。
+                    link.ghost = True
+                    self._note(link.key, "ghost", {"link": link.id})
+                    try:
+                        await asyncio.wait_for(asyncio.shield(s2c), timeout=GHOST_MAX_S)
+                    except (TimeoutError, ConnectionError, OSError):
+                        pass
+                pending = {t for t in (c2s, s2c) if not t.done()}
             for t in pending:
                 t.cancel()
             await asyncio.gather(*pending, return_exceptions=True)
@@ -268,11 +285,15 @@ class ChaosProxy:
                 if policy.delay_ms:
                     await asyncio.sleep(policy.delay_ms / 1000)
                 dropped = policy.drop_c2s if direction == "c2s" else policy.drop_s2c
+            if link.ghost and direction == "s2c":
+                dropped = True  # 客户端早就不在了，Broker 发来的东西只能丢掉
             if dropped:
                 if direction == "c2s":
                     link.dropped_c2s += len(data)
                 else:
                     link.dropped_s2c += len(data)
+            elif writer.is_closing():
+                return
             else:
                 writer.write(data)
                 await writer.drain()

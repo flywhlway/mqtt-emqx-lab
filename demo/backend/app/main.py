@@ -94,6 +94,7 @@ async def lifespan(app: FastAPI):
             await fleet.add("sensor", settings.sim_default_sensors)
         except Exception:
             log.exception("默认车队创建失败")
+    fleet.reserve_dynamic_ids()
     yield
     for t in tasks:
         t.cancel()
