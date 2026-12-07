@@ -175,7 +175,6 @@ watch(() => route.fullPath, () => (moreOpen.value = false))
   font-size: var(--fs-sm);
   font-weight: 550;
   text-decoration: none;
-  border-left: 2px solid transparent;
 }
 .nav-item:hover {
   background: var(--surface-2);
@@ -184,7 +183,7 @@ watch(() => route.fullPath, () => (moreOpen.value = false))
 .nav-item.active {
   background: var(--accent-soft);
   color: var(--accent);
-  border-left-color: var(--accent);
+  font-weight: 650;
 }
 .side-foot {
   margin-top: auto;
@@ -280,16 +279,15 @@ main {
   padding: 10px 14px;
   border-radius: var(--radius);
   background: var(--surface-3);
-  border: 1px solid var(--border-strong);
-  border-left: 3px solid var(--info);
+  border: 1px solid color-mix(in srgb, var(--info) 55%, var(--border-strong));
   box-shadow: var(--shadow-pop);
   font-size: var(--fs-sm);
   overflow-wrap: anywhere;
   animation: fade-in var(--dur) var(--ease-out);
 }
-.toast.ok { border-left-color: var(--ok); }
-.toast.warn { border-left-color: var(--warn); }
-.toast.danger { border-left-color: var(--danger); }
+.toast.ok { border-color: color-mix(in srgb, var(--ok) 55%, var(--border-strong)); }
+.toast.warn { border-color: color-mix(in srgb, var(--warn) 55%, var(--border-strong)); }
+.toast.danger { border-color: color-mix(in srgb, var(--danger) 55%, var(--border-strong)); }
 
 @media (max-width: 1180px) {
   .hide-md { display: none; }

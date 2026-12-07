@@ -109,11 +109,10 @@ main { flex: 1; min-width: 0; padding: 0 max(20px, env(safe-area-inset-right, 0p
   font-size: 0.875em; background: var(--surface-2); border: 1px solid var(--border); border-radius: 4px; padding: 1px 5px; overflow-wrap: anywhere;
 }
 .doc blockquote {
-  margin: 16px 0; padding: 10px 16px; border-left: 3px solid var(--border-strong); background: var(--surface); border-radius: 0 8px 8px 0;
-  color: var(--text-2); font-size: 15px;
+  margin: 16px 0; padding: 2px 0 2px 16px; border-left: 2px solid var(--border-strong); color: var(--text-2); font-size: 15px;
 }
 .doc blockquote p { margin: 4px 0; }
-.doc blockquote.handson { border-left-color: var(--accent); background: var(--accent-soft); color: var(--text); }
+.doc blockquote.handson { padding: 10px 16px; border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border)); border-radius: 8px; background: var(--accent-soft); color: var(--text); }
 .cite {
   font-family: var(--font-mono); font-size: 11px; vertical-align: super; line-height: 0; padding: 0 3px; border-radius: 3px;
   background: var(--surface-2); color: var(--text-2); border: 1px solid var(--border);
@@ -223,7 +222,7 @@ main { flex: 1; min-width: 0; padding: 0 max(20px, env(safe-area-inset-right, 0p
 .qs-msg { font-family: var(--font-mono); font-size: 11.5px; }
 .qs-x { stroke: var(--danger); stroke-width: 2.4; }
 .qs-noteline { fill: var(--text-3); font-size: 11.5px; }
-.qs-log { font-size: 13.5px; line-height: 1.6; border-left: 3px solid var(--accent); padding: 6px 12px; background: var(--surface-2); border-radius: 0 6px 6px 0; min-height: 56px; }
+.qs-log { font-size: 13.5px; line-height: 1.6; border: 1px solid var(--border); padding: 8px 12px; background: var(--surface-2); border-radius: 6px; min-height: 56px; }
 .qs-state { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 
 /* 主题匹配器 */

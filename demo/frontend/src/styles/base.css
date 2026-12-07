@@ -575,21 +575,21 @@ code.inline {
   padding: 9px 12px;
   border-radius: var(--radius-sm);
   background: var(--info-soft);
-  border-left: 3px solid var(--info);
+  border: 1px solid color-mix(in srgb, var(--info) 40%, var(--border));
   font-size: var(--fs-sm);
   color: var(--text);
 }
 .note.warn {
   background: var(--warn-soft);
-  border-left-color: var(--warn);
+  border-color: color-mix(in srgb, var(--warn) 40%, var(--border));
 }
 .note.ok {
   background: var(--ok-soft);
-  border-left-color: var(--ok);
+  border-color: color-mix(in srgb, var(--ok) 40%, var(--border));
 }
 .note.danger {
   background: var(--danger-soft);
-  border-left-color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 40%, var(--border));
 }
 .empty {
   display: flex;
