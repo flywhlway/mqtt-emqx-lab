@@ -19,10 +19,11 @@ const emit = defineEmits<{ select: [packet: WirePacket] }>()
 
 const wrap = ref<HTMLDivElement>()
 const width = ref(640)
+const box = ref<HTMLDivElement>()
 let ro: ResizeObserver | null = null
 onMounted(() => {
   ro = new ResizeObserver((es) => (width.value = Math.max(300, es[0].contentRect.width)))
-  ro.observe(wrap.value!)
+  ro.observe(box.value!)
 })
 onBeforeUnmount(() => ro?.disconnect())
 
@@ -49,7 +50,7 @@ const laneX = computed(() => {
   const span = n > 1 ? (width.value - pad * 2) / (n - 1) : 0
   return Object.fromEntries(lanes.value.map((l, i) => [l, n === 1 ? width.value / 2 : pad + span * i]))
 })
-const svgH = computed(() => HEAD + rows.value.length * ROW + 16)
+const bodyH = computed(() => rows.value.length * ROW + 12)
 
 function tone(p: WirePacket): string {
   if ((p.reasonCode ?? 0) >= 0x80 || p.error) return 'var(--danger)'
@@ -75,42 +76,55 @@ watch(() => rows.value.length, async () => {
 </script>
 
 <template>
-  <div ref="wrap" class="seq" :style="{ maxHeight: height + 'px' }">
-    <div v-if="rows.length === 0" class="empty">还没有报文。连接或发布一条消息，这里会按时间顺序画出真实收发的每个 MQTT 报文。</div>
-    <svg v-else :width="width" :height="svgH" :viewBox="`0 0 ${width} ${svgH}`" role="img" aria-label="MQTT 报文时序图">
-      <defs>
-        <marker id="seq-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-          <path d="M0 0 L10 5 L0 10 z" fill="context-stroke" />
-        </marker>
-      </defs>
-      <g v-for="l in lanes" :key="l">
-        <line :x1="laneX[l]" :x2="laneX[l]" :y1="HEAD - 6" :y2="svgH - 6" class="lifeline" />
-        <rect :x="laneX[l] - 46" y="4" width="92" height="22" rx="5" :class="['lane-box', { broker: l === BROKER }]" />
-        <text :x="laneX[l]" y="19" text-anchor="middle" :class="['lane-label', { broker: l === BROKER }]">
-          {{ l.length > 11 ? l.slice(0, 10) + '…' : l }}
-        </text>
-      </g>
-      <g v-for="(p, i) in rows" :key="p.seq" class="msg" :class="{ sel: p.seq === selected }" tabindex="0" role="button"
-        :aria-label="`${p.dir === 'out' ? p.client + ' 发往 EMQX' : 'EMQX 发往 ' + p.client}：${p.summary}`"
-        @click="emit('select', p)" @keydown.enter="emit('select', p)">
-        <rect x="0" :y="HEAD + i * ROW" :width="width" :height="ROW" class="hit" />
-        <text x="4" :y="HEAD + i * ROW + 21" class="ts">{{ fmtTime(p.ts, true).slice(3) }}</text>
-        <line :x1="p.dir === 'out' ? laneX[p.client] : laneX[BROKER]" :x2="p.dir === 'out' ? laneX[BROKER] : laneX[p.client]"
-          :y1="HEAD + i * ROW + 23" :y2="HEAD + i * ROW + 23" :stroke="tone(p)" stroke-width="1.6"
-          :stroke-dasharray="p.dup ? '5 3' : undefined" marker-end="url(#seq-arrow)" />
-        <text :x="(laneX[p.client] + laneX[BROKER]) / 2" :y="HEAD + i * ROW + 17" text-anchor="middle" class="msg-label" :fill="tone(p)">
-          {{ label(p) }}
-        </text>
-      </g>
-    </svg>
+  <div ref="box" class="seq-box">
+    <div v-if="rows.length === 0" ref="wrap" class="empty">还没有报文。连接或发布一条消息，这里会按时间顺序画出真实收发的每个 MQTT 报文。</div>
+    <template v-else>
+      <svg class="seq-head" :width="width" :height="HEAD" :viewBox="`0 0 ${width} ${HEAD}`" aria-hidden="true">
+        <g v-for="l in lanes" :key="l">
+          <rect :x="laneX[l] - 46" y="4" width="92" height="22" rx="5" :class="['lane-box', { broker: l === BROKER }]" />
+          <text :x="laneX[l]" y="19" text-anchor="middle" :class="['lane-label', { broker: l === BROKER }]">
+            {{ l.length > 11 ? l.slice(0, 10) + '…' : l }}
+          </text>
+        </g>
+      </svg>
+      <div ref="wrap" class="seq" :style="{ maxHeight: height - HEAD + 'px' }">
+        <svg :width="width" :height="bodyH" :viewBox="`0 0 ${width} ${bodyH}`" role="img" aria-label="MQTT 报文时序图">
+          <defs>
+            <marker id="seq-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0 0 L10 5 L0 10 z" fill="context-stroke" />
+            </marker>
+          </defs>
+          <line v-for="l in lanes" :key="l" :x1="laneX[l]" :x2="laneX[l]" y1="0" :y2="bodyH" class="lifeline" />
+          <g v-for="(p, i) in rows" :key="p.seq" class="msg" :class="{ sel: p.seq === selected }" tabindex="0" role="button"
+            :aria-label="`${p.dir === 'out' ? p.client + ' 发往 EMQX' : 'EMQX 发往 ' + p.client}：${p.summary}`"
+            @click="emit('select', p)" @keydown.enter="emit('select', p)">
+            <rect x="0" :y="i * ROW" :width="width" :height="ROW" class="hit" />
+            <text x="4" :y="i * ROW + 21" class="ts">{{ fmtTime(p.ts, true).slice(3) }}</text>
+            <line :x1="p.dir === 'out' ? laneX[p.client] : laneX[BROKER]" :x2="p.dir === 'out' ? laneX[BROKER] : laneX[p.client]"
+              :y1="i * ROW + 23" :y2="i * ROW + 23" :stroke="tone(p)" stroke-width="1.6"
+              :stroke-dasharray="p.dup ? '5 3' : undefined" marker-end="url(#seq-arrow)" />
+            <text :x="(laneX[p.client] + laneX[BROKER]) / 2" :y="i * ROW + 17" text-anchor="middle" class="msg-label" :fill="tone(p)">
+              {{ label(p) }}
+            </text>
+          </g>
+        </svg>
+      </div>
+    </template>
   </div>
 </template>
 
 <style scoped>
-.seq {
-  overflow: auto;
+.seq-box {
   width: 100%;
   min-width: 0;
+  overflow: hidden;
+}
+.seq {
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+.seq-head {
+  border-bottom: 1px solid var(--border);
 }
 svg {
   display: block;

@@ -1,0 +1,24 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.13.12, pytest-9.2.0, pluggy-1.7.0 -- /Users/flywhl/dev/work/mqtt-emqx-lab/demo/backend/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/flywhl/dev/work/mqtt-emqx-lab/demo/backend
+configfile: pyproject.toml
+testpaths: tests
+plugins: anyio-4.16.0
+collecting ... collected 15 items
+tests/test_chain.py::test_stack_is_provisioned PASSED                    [  6%]
+tests/test_chain.py::test_telemetry_reaches_clickhouse_and_trace PASSED  [ 13%]
+tests/test_chain.py::test_rule_engine_alert_and_dtc PASSED               [ 20%]
+tests/test_chain.py::test_abrupt_disconnect_triggers_will_and_resumes_session PASSED [ 26%]
+tests/test_chain.py::test_tunnel_buffer_backoff_and_replay PASSED        [ 33%]
+tests/test_chain.py::test_command_request_response_and_expiry PASSED     [ 40%]
+tests/test_chain.py::test_security_audit_and_tls PASSED                  [ 46%]
+tests/test_chain.py::test_flink_window_alert PASSED                      [ 53%]
+tests/test_units.py::test_parse_connect_v5_and_v4 PASSED                 [ 60%]
+tests/test_units.py::test_parse_connect_incomplete_and_non_connect PASSED [ 66%]
+tests/test_units.py::test_topic_parse_and_build PASSED                   [ 73%]
+tests/test_units.py::test_can_roundtrip PASSED                           [ 80%]
+tests/test_units.py::test_dtc_catalog_format PASSED                      [ 86%]
+tests/test_units.py::test_seq_tracker_counts_duplicates_and_gaps PASSED  [ 93%]
+tests/test_units.py::test_chaos_policy_expiry_and_clear PASSED           [100%]
+======================== 15 passed in 88.45s (0:01:28) =========================

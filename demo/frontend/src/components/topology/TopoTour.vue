@@ -55,7 +55,6 @@ onBeforeUnmount(stop)
 .tour {
   --c: var(--up);
   border-top: 1px solid var(--border);
-  border-left: 3px solid var(--c);
 }
 .tour.down {
   --c: var(--down);

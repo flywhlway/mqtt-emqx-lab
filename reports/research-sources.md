@@ -46,3 +46,9 @@
 - 离线补传的数据因为事件时间落后于水位线，被 Flink 窗口丢弃（`numLateRecordsDropped` 增长），明细表里一条不少。
 - 车辆刚断网时下发的指令会成为「已发出未确认」的在途消息，会话恢复后被重发，消息过期间隔对它不起作用。
 - Python 3.13 默认开启严格的 X.509 校验，缺少 AKI 等扩展的自签证书会被拒绝。
+- 链路「假活」时，车端放弃旧连接的信号到不了 EMQX；车辆用同一个 Client ID 重连后，旧连接被接管，断开原因记为 `takenover`。断网短于 1.5 倍 Keep Alive 时，云端全程不知道车辆失联过。
+- 持久会话的离线队列里，QoS 0 消息默认也被代存（`mqueue_store_qos0 = true`）。
+- MQTT 5.0 下，发布到没有订阅者的主题，PUBACK 的原因码是 0x10（无匹配订阅者）而不是 0x00。
+- 浏览器经 WebSocket 正常发送 DISCONNECT 后，EMQX 6.3.3 把这次断开的原因记为 `internal_error`；TCP 客户端的正常断开记为 `normal`。
+- mqtt.js 的 `client.reconnect()` 不带参数时会换一套新的消息存储，未确认的报文不会重发；要把原来的 `incomingStore` / `outgoingStore` 传回去，才会带 DUP 重发。
+- ClickHouse 的 SELECT 里把列换算后仍用原列名作别名，WHERE 中的同名引用会指向别名，时间过滤因此失效；加 `prefer_column_name_to_alias = 1` 解决。

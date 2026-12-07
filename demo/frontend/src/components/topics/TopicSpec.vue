@@ -83,8 +83,7 @@ const parts = (pattern: string) => pattern.split('/').map((p) => ({ text: p, dir
   flex-direction: column;
   gap: 3px;
   padding: 10px;
-  border: 1px solid var(--border);
-  border-top: 3px solid var(--border-strong);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   background: var(--surface-2);
   min-width: 0;

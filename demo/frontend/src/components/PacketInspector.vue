@@ -107,6 +107,10 @@ function pickByte(i: number) {
   padding: 5px 10px;
   cursor: default;
 }
+.fields td.num,
+.fields td:nth-child(2) {
+  white-space: nowrap;
+}
 .val {
   max-width: 320px;
 }

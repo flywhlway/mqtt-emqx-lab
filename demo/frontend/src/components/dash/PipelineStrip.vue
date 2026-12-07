@@ -147,7 +147,6 @@ const segs = computed<Seg[]>(() => {
   }
   .seg-item {
     border-top: none;
-    border-left: 3px solid var(--ok);
     border-bottom: 1px solid var(--border);
     padding: 8px 12px;
     flex-direction: row;

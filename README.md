@@ -11,7 +11,7 @@
 
 ## 快速开始
 
-环境要求：Apple Silicon Mac（或任意 linux/arm64、linux/amd64 主机）、OrbStack 或 Docker Desktop。整套服务约占 6 GB 内存，镜像与构建产物约 4 GB 磁盘。
+环境要求：Apple Silicon Mac（或任意 linux/arm64、linux/amd64 主机）、OrbStack 或 Docker Desktop。整套服务实测占用约 2.3 GB 内存（各容器的上限合计约 7.5 GB），镜像约 3 GB 磁盘。
 
 ```bash
 cd demo
@@ -96,8 +96,10 @@ demo/
   scripts/                     up / down / status / gen-runtime
 reports/
   research/                    调研事实清单（每条带来源链接与访问日期）
+  research-sources.md          调研来源索引与纠正的常见说法
   test-report.md               验证报告
-  screenshots/                 截图证据
+  logs/                        测试的原始输出
+  screenshots/                 截图证据（66 张）
 ```
 
 ## 版本锁定

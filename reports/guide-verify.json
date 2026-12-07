@@ -1,6 +1,6 @@
 {
   "file": "dist/mqtt-emqx-guide.html",
-  "checkedAt": "2026-12-07T05:46:26.204Z",
+  "checkedAt": "2026-12-07T06:25:51.863Z",
   "counts": {
     "chapters": 11,
     "sections": 41,
@@ -16,7 +16,7 @@
     {
       "name": "单文件体积",
       "pass": true,
-      "detail": "1024 KB"
+      "detail": "1026 KB"
     },
     {
       "name": "离线打开时没有任何网络请求",
@@ -40,7 +40,7 @@
     {
       "name": "滚动时目录高亮当前小节、进度条前进",
       "pass": true,
-      "detail": "{\"active\":\"s-2-5\",\"pct\":\"20%\",\"bar\":20.46}"
+      "detail": "{\"active\":\"s-2-5\",\"pct\":\"20%\",\"bar\":20.36}"
     },
     {
       "name": "全文搜索：按 / 聚焦，回车跳转并高亮命中词",
