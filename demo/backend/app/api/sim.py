@@ -1,13 +1,16 @@
 """设备模拟器、故障注入、远程指令。"""
 from __future__ import annotations
 
+import asyncio
 from typing import Any, Literal
+from urllib.parse import quote
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
+from .. import topics
 from ..simulator.device import DeviceConfig, Vehicle
-from ..state import chaos, cloud, fleet
+from ..state import chaos, cloud, emqx, fleet
 
 router = APIRouter(prefix="/api", tags=["模拟器"])
 
@@ -73,9 +76,13 @@ async def add_devices(body: AddDevices) -> dict[str, Any]:
 
 @router.delete("/sim/devices/{device_id}")
 async def remove_device(device_id: str) -> dict[str, Any]:
-    _device(device_id)
+    dev = _device(device_id)
     chaos.clear_policy(device_id)
     await fleet.remove(device_id)
+    # 设备注销后把它留在 Broker 上的保留状态消息也清掉，否则新订阅者还会收到一条「已离线」
+    status_topic = topics.up(dev.tenant, dev.kind, device_id, "status")
+    await emqx.delete(f"/mqtt/retainer/message/{quote(status_topic, safe='')}", ok=(404,))
+    await asyncio.sleep(0.3)  # 等下线时那条 offline 状态先被云端服务处理完，再清影子
     cloud.forget(device_id)
     return {"removed": device_id}
 

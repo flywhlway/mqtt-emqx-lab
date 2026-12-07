@@ -212,7 +212,7 @@ class ChaosProxy:
             link.writers.append(up_writer)
             c2s = asyncio.create_task(self._pump(reader, up_writer, link, "c2s", first))
             s2c = asyncio.create_task(self._pump(up_reader, writer, link, "s2c", b""))
-            done, pending = await asyncio.wait({c2s, s2c}, return_when=asyncio.FIRST_COMPLETED)
+            _, pending = await asyncio.wait({c2s, s2c}, return_when=asyncio.FIRST_COMPLETED)
             for t in pending:
                 t.cancel()
             await asyncio.gather(*pending, return_exceptions=True)

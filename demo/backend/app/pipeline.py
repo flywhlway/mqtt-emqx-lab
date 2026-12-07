@@ -57,8 +57,8 @@ class Pipeline:
             if c is not None:
                 try:
                     await (c.stop() if isinstance(c, AIOKafkaConsumer) else c.close())
-                except Exception:  # noqa: BLE001
-                    pass
+                except Exception as exc:  # noqa: BLE001
+                    log.debug("关闭 Kafka 客户端时出错：%s", exc)
         await self.http.aclose()
 
     # ---------- Kafka 消费：告警与窗口聚合 ----------
@@ -171,15 +171,15 @@ class Pipeline:
                 c = (await self.http.get(f"{base}/jobs/{j['jid']}/checkpoints")).json()
                 cp = {"completed": c["counts"]["completed"], "failed": c["counts"]["failed"],
                       "latest_ms": (c.get("latest", {}).get("completed") or {}).get("end_to_end_duration")}
-            except Exception:  # noqa: BLE001
-                pass
+            except Exception as exc:  # noqa: BLE001
+                log.debug("读取 Flink 检查点统计失败：%s", exc)
             late = 0
             watermark = None
             try:
                 for v in detail.get("vertices", []):
                     ms = (await self.http.get(f"{base}/jobs/{j['jid']}/vertices/{v['id']}/subtasks/metrics")).json()
                     ids = [m["id"] for m in ms]
-                    want = [i for i in ids if i.endswith("numLateRecordsDropped") or i.endswith("currentInputWatermark")]
+                    want = [i for i in ids if i.endswith(("numLateRecordsDropped", "currentInputWatermark"))]
                     if not want:
                         continue
                     vals = (await self.http.get(
@@ -190,8 +190,8 @@ class Pipeline:
                             late = max(late, int(m.get("max", 0) or 0))
                         elif m.get("max") not in (None, "NaN") and float(m["max"]) > 0:
                             watermark = max(watermark or 0, int(float(m["max"])))
-            except Exception:  # noqa: BLE001
-                pass
+            except Exception as exc:  # noqa: BLE001
+                log.debug("读取 Flink 算子指标失败：%s", exc)
             out.append({"jid": j["jid"], "name": j["name"], "state": j["state"],
                         "uptime_s": int(j["duration"] / 1000), "vertices": vertices, "checkpoints": cp,
                         "late_records_dropped": late, "watermark": watermark})

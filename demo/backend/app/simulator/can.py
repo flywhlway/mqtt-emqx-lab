@@ -25,7 +25,7 @@ def encode_frame(msg: dict, values: dict[str, float]) -> str:
     data = bytearray(8)
     for sig in msg["signals"]:
         phys = values.get(sig["name"], 0.0)
-        raw = int(round((phys - sig["offset"]) / sig["factor"]))
+        raw = round((phys - sig["offset"]) / sig["factor"])
         raw = max(0, min(raw, (1 << (8 * sig["length"])) - 1))
         data[sig["start_byte"]:sig["start_byte"] + sig["length"]] = raw.to_bytes(sig["length"], "big")
     return data.hex().upper()
