@@ -1,0 +1,27 @@
+[project]
+name = "mqttlab-backend"
+version = "0.1.0"
+description = "MQTT/EMQX 车联网教学实验平台后端：设备模拟器、故障注入代理、EMQX 管理、数据管道观测"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "fastapi>=0.165,<0.166",
+    "uvicorn[standard]>=0.55,<0.56",
+    "aiomqtt>=2.5,<2.6",
+    "aiokafka>=0.15,<0.16",
+    "httpx>=0.29,<0.30",
+    "pydantic>=2.14,<3",
+    "pydantic-settings>=2.16,<3",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2,<10",
+    "ruff>=0.17,<0.18",
+]
+
+[tool.ruff]
+line-length = 110
+target-version = "py313"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -18,6 +18,7 @@ SETTINGS kafka_broker_list = 'kafka:9092',
          kafka_format = 'JSONEachRow',
          kafka_num_consumers = 1,
          kafka_skip_broken_messages = 1000,
+         kafka_flush_interval_ms = 1000,
          input_format_skip_unknown_fields = 1;
 
 CREATE TABLE IF NOT EXISTS iov.telemetry
@@ -68,6 +69,7 @@ SETTINGS kafka_broker_list = 'kafka:9092',
          kafka_group_name = 'clickhouse-agg',
          kafka_format = 'JSONEachRow',
          kafka_skip_broken_messages = 1000,
+         kafka_flush_interval_ms = 1000,
          input_format_skip_unknown_fields = 1;
 
 CREATE TABLE IF NOT EXISTS iov.telemetry_agg
@@ -104,6 +106,7 @@ SETTINGS kafka_broker_list = 'kafka:9092',
          kafka_group_name = 'clickhouse-alerts',
          kafka_format = 'JSONEachRow',
          kafka_skip_broken_messages = 1000,
+         kafka_flush_interval_ms = 1000,
          input_format_skip_unknown_fields = 1;
 
 CREATE TABLE IF NOT EXISTS iov.alerts
@@ -142,6 +145,7 @@ SETTINGS kafka_broker_list = 'kafka:9092',
          kafka_group_name = 'clickhouse-dtc',
          kafka_format = 'JSONEachRow',
          kafka_skip_broken_messages = 1000,
+         kafka_flush_interval_ms = 1000,
          input_format_skip_unknown_fields = 1;
 
 CREATE TABLE IF NOT EXISTS iov.dtc_events
@@ -181,6 +185,7 @@ SETTINGS kafka_broker_list = 'kafka:9092',
          kafka_group_name = 'clickhouse-conn',
          kafka_format = 'JSONEachRow',
          kafka_skip_broken_messages = 1000,
+         kafka_flush_interval_ms = 1000,
          input_format_skip_unknown_fields = 1;
 
 CREATE TABLE IF NOT EXISTS iov.conn_events
