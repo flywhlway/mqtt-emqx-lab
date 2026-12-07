@@ -106,7 +106,7 @@ export const api = {
   connEvents: (params?: { limit?: number; clientid?: string }) =>
     req<Array<{ event: string; clientid: string; username: string; peername: string; proto_ver: number; keepalive: number; clean_start: number; reason: string; ts: number }>>('GET', '/pipeline/conn-events', undefined, params),
   quality: (minutes = 30) =>
-    req<Array<{ device_id: string; rows_raw: number; rows_unique: number; duplicates: number; replay_rows: number; min_seq: number; max_seq: number; max_lag_ms: number; late_over_5s: number }>>('GET', '/pipeline/quality', undefined, { minutes }),
+    req<Array<{ device_id: string; boot: string; rows_raw: number; rows_unique: number; duplicates: number; replay_rows: number; min_seq: number; max_seq: number; missing: number; max_lag_ms: number; late_over_5s: number }>>('GET', '/pipeline/quality', undefined, { minutes }),
   traceRecent: (params?: { device_id?: string; limit?: number; replay?: boolean }) => req<TraceRecent[]>('GET', '/trace/recent', undefined, params),
   trace: (id: string) => req<TraceResult>('GET', `/trace/${enc(id)}`),
 

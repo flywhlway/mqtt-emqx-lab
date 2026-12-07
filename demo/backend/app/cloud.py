@@ -178,7 +178,10 @@ class CloudService:
         cmd = self.commands.get(cmd_id or "")
         if cmd is None:
             return
-        cmd["state"] = "ok" if payload.get("result") == "ok" else "rejected"
+        if payload.get("result") == "stale":
+            cmd["state"] = "expired"   # 指令过了有效期才到车端，车端拒绝执行
+        else:
+            cmd["state"] = "ok" if payload.get("result") == "ok" else "rejected"
         cmd["reply"] = payload
         cmd["replied_ts"] = now_ms()
         cmd["latency_ms"] = cmd["replied_ts"] - cmd["created_ts"]
@@ -203,8 +206,10 @@ class CloudService:
         self.commands[cmd_id] = cmd
         while len(self.commands) > 500:
             self.commands.popitem(last=False)
-        body = json.dumps({"cmd_id": cmd_id, "type": ctype, "params": params or {}, "ts": now_ms()},
-                          ensure_ascii=False)
+        # 载荷里也带上失效时刻：消息过期间隔只管「还没开始投递」的消息，
+        # 已发出但未确认的指令在会话恢复后仍会被重发，所以车端必须自己再校验一次有效期
+        body = json.dumps({"cmd_id": cmd_id, "type": ctype, "params": params or {}, "ts": now_ms(),
+                           "expire_at": now_ms() + expiry_s * 1000}, ensure_ascii=False)
         await client.publish(topic, body, qos=1, properties=props)
         cmd["state"] = "sent"   # Broker 已确认收下；设备不在线时由持久会话代存
         cmd["sent_ts"] = now_ms()

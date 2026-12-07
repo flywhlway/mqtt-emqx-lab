@@ -79,15 +79,22 @@ async def conn_events(limit: int = 80, clientid: str | None = None) -> list[dict
 
 @router.get("/pipeline/quality")
 async def quality(minutes: int = 30) -> list[dict[str, Any]]:
-    """数据质量：原始行数（含重复）与按业务键去重后的行数对比，以及补传、迟到情况。"""
+    """数据质量：原始行数（含重复）与按业务键去重后的行数对比，以及补传、迟到、序号缺口。
+
+    设备重启后序号从 1 重新开始，所以按「设备 + 启动批次」统计，只看每台设备最近一次启动以来的数据。
+    启动批次取自 trace_id 的第二段。
+    """
+    src = ("(SELECT *, splitByChar('.', trace_id)[2] AS boot FROM telemetry "
+           "WHERE device_ts > now() - INTERVAL {m:UInt32} MINUTE)")
     return await pipeline.ch(
-        "SELECT device_id, count() AS rows_raw, uniqExact(device_ts, seq) AS rows_unique, "
-        "count() - uniqExact(device_ts, seq) AS duplicates, countIf(replay = 1) AS replay_rows, "
-        "min(seq) AS min_seq, max(seq) AS max_seq, "
+        "SELECT device_id, boot, count() AS rows_raw, uniqExact(seq) AS rows_unique, "
+        "count() - uniqExact(seq) AS duplicates, countIf(replay = 1) AS replay_rows, "
+        "min(seq) AS min_seq, max(seq) AS max_seq, max(seq) - min(seq) + 1 - uniqExact(seq) AS missing, "
         "max(toUnixTimestamp64Milli(ingest_ts) - toUnixTimestamp64Milli(device_ts)) AS max_lag_ms, "
         "countIf(toUnixTimestamp64Milli(broker_ts) - toUnixTimestamp64Milli(device_ts) > 5000) AS late_over_5s "
-        "FROM telemetry WHERE device_ts > now() - INTERVAL {m:UInt32} MINUTE GROUP BY device_id ORDER BY device_id",
-        m=minutes)
+        f"FROM {src} WHERE (device_id, boot) IN "
+        f"(SELECT device_id, argMax(boot, device_ts) FROM {src} GROUP BY device_id) "
+        "GROUP BY device_id, boot ORDER BY device_id", m=minutes)
 
 
 @router.get("/trace/recent")

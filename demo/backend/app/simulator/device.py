@@ -256,7 +256,13 @@ class Device:
         started = time.time()
         self.emit_event({"type": "cmd", "stage": "received", "device_id": self.device_id,
                          "cmd_id": cmd.get("cmd_id"), "cmd_type": cmd.get("type"), "ts": now_ms()})
-        result = await self.on_command(cmd)
+        expire_at = cmd.get("expire_at")
+        if isinstance(expire_at, (int, float)) and now_ms() > expire_at:
+            # 纵深防御：不依赖 Broker 的消息过期，车端自己拒绝过期指令
+            late_s = (now_ms() - expire_at) / 1000
+            result = {"result": "stale", "detail": f"指令到达时已过期 {late_s:.1f} 秒，车端拒绝执行"}
+        else:
+            result = await self.on_command(cmd)
         reply = {"cmd_id": cmd.get("cmd_id"), "type": cmd.get("type"), "ts": now_ms(),
                  "exec_ms": int((time.time() - started) * 1000), **result}
         if response_topic:
@@ -334,7 +340,12 @@ class Device:
                 continue
             channel, payload = self._buffer.popleft()
             payload = {**payload, "replay": 1}
-            ok = await self._publish(client, channel, payload, 1, keep_offline=True)
+            try:
+                ok = await self._publish(client, channel, payload, 1, keep_offline=True)
+            except asyncio.CancelledError:
+                # 补传途中连接被重置：这条数据还没确认，放回队首，下次重连后接着补
+                self._buffer.appendleft((channel, payload))
+                raise
             if ok:
                 self.counters.replayed += 1
             else:

@@ -25,3 +25,5 @@ target-version = "py313"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
+markers = ["slow: 需要等待流计算窗口的慢用例"]
