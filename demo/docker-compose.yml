@@ -1,0 +1,227 @@
+# MQTT/EMQX 车联网教学实验平台
+# 链路：设备模拟器 → (故障注入代理) → EMQX → 规则引擎 → Kafka → Flink → Kafka → ClickHouse → 后端 → 前端
+# 所有镜像都有 linux/arm64 版本；每个服务都设了内存上限，整套约占 6GB。
+name: ${COMPOSE_PROJECT_NAME:-mqttlab}
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "3" }
+
+services:
+  emqx:
+    image: ${EMQX_IMAGE}
+    container_name: mqttlab-emqx
+    hostname: emqx
+    restart: unless-stopped
+    environment:
+      EMQX_DASHBOARD__DEFAULT_PASSWORD: ${EMQX_DASHBOARD_PASSWORD}
+    ports:
+      - "${PORT_MQTT_TCP}:1883"
+      - "${PORT_MQTT_TLS}:8883"
+      - "${PORT_MQTT_WS}:8083"
+      - "${PORT_EMQX_DASHBOARD}:18083"
+    volumes:
+      - ./emqx/emqx.conf:/opt/emqx/etc/emqx.conf:ro
+      - ./emqx/lab-acl.conf:/opt/emqx/etc/lab-acl.conf:ro
+      - ./.data/emqx/api-keys.bootstrap:/opt/emqx/etc/api-keys.bootstrap:ro
+      - ./.data/emqx/auth-bootstrap.csv:/opt/emqx/etc/auth-bootstrap.csv:ro
+      - ./.data/emqx/certs:/opt/emqx/etc/lab-certs:ro
+      - emqx-data:/opt/emqx/data
+    healthcheck:
+      test: ["CMD", "/opt/emqx/bin/emqx", "ctl", "status"]
+      interval: 5s
+      timeout: 10s
+      retries: 30
+    mem_limit: 1g
+    logging: *logging
+
+  kafka:
+    image: ${KAFKA_IMAGE}
+    container_name: mqttlab-kafka
+    hostname: kafka
+    restart: unless-stopped
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: INTERNAL://:9092,EXTERNAL://:19092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092,EXTERNAL://localhost:${PORT_KAFKA}
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_NUM_PARTITIONS: 3
+      KAFKA_LOG_RETENTION_HOURS: 24
+      KAFKA_HEAP_OPTS: "-Xms384m -Xmx384m"
+    ports:
+      - "${PORT_KAFKA}:19092"
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 10s
+      retries: 30
+    mem_limit: 1g
+    logging: *logging
+
+  kafka-init:
+    image: ${KAFKA_IMAGE}
+    container_name: mqttlab-kafka-init
+    depends_on:
+      kafka: { condition: service_healthy }
+    restart: "no"
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        set -e
+        for t in iov.telemetry.raw iov.telemetry.agg10s iov.alerts iov.events.dtc iov.conn.events; do
+          /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists \
+            --topic "$$t" --partitions 3 --replication-factor 1
+        done
+        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --list
+    logging: *logging
+
+  clickhouse:
+    image: ${CLICKHOUSE_IMAGE}
+    container_name: mqttlab-clickhouse
+    hostname: clickhouse
+    restart: unless-stopped
+    depends_on:
+      kafka-init: { condition: service_completed_successfully }
+    environment:
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}
+      CLICKHOUSE_DB: ${CLICKHOUSE_DB}
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: 1
+    ports:
+      - "${PORT_CLICKHOUSE_HTTP}:8123"
+    volumes:
+      - ./clickhouse/init:/docker-entrypoint-initdb.d:ro
+      - clickhouse-data:/var/lib/clickhouse
+    ulimits:
+      nofile: { soft: 262144, hard: 262144 }
+    healthcheck:
+      test: ["CMD-SHELL", "clickhouse-client --user $$CLICKHOUSE_USER --password $$CLICKHOUSE_PASSWORD --query 'SELECT 1' >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 10s
+      retries: 30
+    mem_limit: 2g
+    logging: *logging
+
+  flink-jobmanager:
+    build:
+      context: ./flink
+      args:
+        FLINK_IMAGE: ${FLINK_IMAGE}
+        FLINK_KAFKA_CONNECTOR: ${FLINK_KAFKA_CONNECTOR}
+    image: mqttlab/flink:${FLINK_KAFKA_CONNECTOR}
+    container_name: mqttlab-flink-jobmanager
+    hostname: flink-jobmanager
+    restart: unless-stopped
+    command: jobmanager
+    depends_on:
+      kafka-init: { condition: service_completed_successfully }
+    environment:
+      FLINK_PROPERTIES: |
+        jobmanager.rpc.address: flink-jobmanager
+        jobmanager.memory.process.size: 900m
+        rest.address: flink-jobmanager
+        parallelism.default: 1
+    ports:
+      - "${PORT_FLINK_UI}:8081"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8081/overview >/dev/null"]
+      interval: 5s
+      timeout: 10s
+      retries: 30
+    mem_limit: 1g
+    logging: *logging
+
+  flink-taskmanager:
+    image: mqttlab/flink:${FLINK_KAFKA_CONNECTOR}
+    container_name: mqttlab-flink-taskmanager
+    restart: unless-stopped
+    command: taskmanager
+    depends_on:
+      flink-jobmanager: { condition: service_healthy }
+    environment:
+      FLINK_PROPERTIES: |
+        jobmanager.rpc.address: flink-jobmanager
+        taskmanager.memory.process.size: 1400m
+        taskmanager.numberOfTaskSlots: 2
+        parallelism.default: 1
+    mem_limit: 1600m
+    logging: *logging
+
+  flink-submit:
+    image: mqttlab/flink:${FLINK_KAFKA_CONNECTOR}
+    container_name: mqttlab-flink-submit
+    restart: "no"
+    depends_on:
+      flink-jobmanager: { condition: service_healthy }
+      flink-taskmanager: { condition: service_started }
+    entrypoint: ["/opt/flink/submit.sh"]
+    mem_limit: 768m
+    logging: *logging
+
+  backend:
+    build: ./backend
+    image: mqttlab/backend:dev
+    container_name: mqttlab-backend
+    hostname: backend
+    restart: unless-stopped
+    depends_on:
+      emqx: { condition: service_healthy }
+      kafka-init: { condition: service_completed_successfully }
+      clickhouse: { condition: service_healthy }
+    env_file: .env
+    environment:
+      EMQX_HOST: emqx
+      EMQX_API_URL: http://emqx:18083/api/v5
+      KAFKA_BOOTSTRAP: kafka:9092
+      CLICKHOUSE_HOST: clickhouse
+      FLINK_REST_URL: http://flink-jobmanager:8081
+    ports:
+      - "${PORT_BACKEND}:8000"
+      - "${PORT_CHAOS_TCP}:1884"
+      - "${PORT_CHAOS_WS}:8085"
+    volumes:
+      - ./.data/emqx/certs:/certs:ro
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/api/health', timeout=3).status==200 else 1)\""]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    mem_limit: 768m
+    logging: *logging
+
+  frontend:
+    build: ./frontend
+    image: mqttlab/frontend:dev
+    container_name: mqttlab-frontend
+    restart: unless-stopped
+    depends_on:
+      backend: { condition: service_healthy }
+    ports:
+      - "${PORT_FRONTEND}:80"
+    mem_limit: 128m
+    logging: *logging
+
+# 固定网段：本机 Docker 网络多的时候，默认地址池会被分完（all predefined address pools have been fully subnetted）。
+# 与本机其他网络冲突时，改 .env 里的 LAB_SUBNET。
+networks:
+  default:
+    name: mqttlab
+    ipam:
+      config:
+        - subnet: ${LAB_SUBNET:-10.88.28.0/24}
+
+volumes:
+  emqx-data:
+  kafka-data:
+  clickhouse-data:

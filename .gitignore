@@ -1,0 +1,13 @@
+node_modules/
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+demo/frontend/dist/
+demo/.data/
+demo/emqx/certs/*.key
+.env.local
+test-results/
+playwright-report/
+.pytest_cache/
+.ruff_cache/
