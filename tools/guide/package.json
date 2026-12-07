@@ -1,0 +1,16 @@
+{
+  "name": "mqttlab-guide-builder",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "把 docs/mqtt-emqx-guide.md 构建成单文件离线交互式手册 dist/mqtt-emqx-guide.html",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "highlight.js": "^11.12.0",
+    "markdown-it": "^15.0.3",
+    "mermaid": "^12.4.1"
+  }
+}
