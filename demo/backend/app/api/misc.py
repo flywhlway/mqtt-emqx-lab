@@ -15,6 +15,7 @@ from .. import state, topics
 from ..config import settings
 from ..live import hub
 from ..simulator import can
+from ..simulator.geo import ROUTES
 from ..state import chaos, cloud, emqx, fleet
 
 router = APIRouter(prefix="/api", tags=["通用"])
@@ -50,6 +51,7 @@ async def meta(request: Request) -> dict[str, Any]:
         "topic_catalog": topics.CATALOG,
         "dbc": can.DBC,
         "dtc_catalog": can.DTC_CATALOG,
+        "routes": {name: [list(p) for p in pts] for name, pts in ROUTES.items()},
         "command_types": {
             "veh": [{"type": "door_lock", "label": "锁车"}, {"type": "door_unlock", "label": "解锁"},
                     {"type": "ac_on", "label": "开空调"}, {"type": "ac_off", "label": "关空调"},

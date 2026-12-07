@@ -1,0 +1,129 @@
+/* 设计令牌：所有颜色、字号、间距都从这里取，组件里不写裸色值。
+   语义约定（文档手册与演示工程共用）：
+   - 上行（设备→云）青色 --up，下行（云→设备）琥珀色 --down
+   - QoS 0 灰蓝 / QoS 1 蓝 / QoS 2 紫
+   - 状态：正常绿、警告琥珀、故障红、信息蓝 */
+:root {
+  color-scheme: dark;
+
+  /* 表面 */
+  --bg: #0b1016;
+  --surface: #111821;
+  --surface-2: #17202b;
+  --surface-3: #1e2936;
+  --border: #243140;
+  --border-strong: #35465a;
+  --overlay: rgba(4, 8, 12, 0.66);
+
+  /* 文字 */
+  --text: #e6edf3;
+  --text-2: #a9b6c5;
+  --text-3: #74859a;
+  --text-inverse: #0b1016;
+
+  /* 强调与语义 */
+  --accent: #2dd4bf;
+  --accent-strong: #5eead4;
+  --accent-soft: rgba(45, 212, 191, 0.14);
+  --on-accent: #06221e;
+  --up: #2dd4bf;
+  --down: #f5a524;
+  --ok: #3fb950;
+  --ok-soft: rgba(63, 185, 80, 0.15);
+  --warn: #f5a524;
+  --warn-soft: rgba(245, 165, 36, 0.15);
+  --danger: #f85149;
+  --danger-soft: rgba(248, 81, 73, 0.15);
+  --info: #58a6ff;
+  --info-soft: rgba(88, 166, 255, 0.15);
+  --qos0: #8b9bb0;
+  --qos1: #58a6ff;
+  --qos2: #c084fc;
+  --qos2-soft: rgba(192, 132, 252, 0.15);
+
+  /* 数据可视化序列色 */
+  --series-1: #2dd4bf;
+  --series-2: #58a6ff;
+  --series-3: #f5a524;
+  --series-4: #c084fc;
+  --series-5: #fb7185;
+  --series-6: #a3e635;
+  --grid-line: rgba(148, 163, 184, 0.14);
+
+  /* 字体 */
+  --font-sans: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', 'Noto Sans SC',
+    'Microsoft YaHei', 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono Variable', 'SF Mono', 'Cascadia Code', Menlo, Consolas, monospace;
+  --fs-xs: 11.5px;
+  --fs-sm: 12.5px;
+  --fs-md: 14px;
+  --fs-lg: 16px;
+  --fs-xl: 20px;
+  --fs-2xl: 28px;
+
+  /* 间距（4px 栅格）与圆角 */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --radius-sm: 5px;
+  --radius: 8px;
+  --radius-lg: 12px;
+
+  --shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.45);
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur-fast: 120ms;
+  --dur: 200ms;
+
+  --sidebar-w: 216px;
+  --topbar-h: 52px;
+  --tabbar-h: 58px;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f3f5f8;
+  --surface: #ffffff;
+  --surface-2: #f4f6f9;
+  --surface-3: #e9edf2;
+  --border: #d8dee6;
+  --border-strong: #b9c3cf;
+  --overlay: rgba(20, 28, 38, 0.42);
+
+  --text: #17212c;
+  --text-2: #45556a;
+  --text-3: #6d7c90;
+  --text-inverse: #ffffff;
+
+  --accent: #0e8f7f;
+  --accent-strong: #0a6f63;
+  --accent-soft: rgba(14, 143, 127, 0.11);
+  --on-accent: #ffffff;
+  --up: #0e8f7f;
+  --down: #b76a00;
+  --ok: #1a7f37;
+  --ok-soft: rgba(26, 127, 55, 0.11);
+  --warn: #9a6200;
+  --warn-soft: rgba(183, 106, 0, 0.13);
+  --danger: #cf222e;
+  --danger-soft: rgba(207, 34, 46, 0.1);
+  --info: #0969da;
+  --info-soft: rgba(9, 105, 218, 0.1);
+  --qos0: #5b6b7f;
+  --qos1: #0969da;
+  --qos2: #8250df;
+  --qos2-soft: rgba(130, 80, 223, 0.11);
+
+  --series-1: #0e8f7f;
+  --series-2: #0969da;
+  --series-3: #c27a00;
+  --series-4: #8250df;
+  --series-5: #d6336c;
+  --series-6: #5a8a00;
+  --grid-line: rgba(71, 85, 105, 0.16);
+
+  --shadow-pop: 0 12px 32px rgba(23, 33, 44, 0.16);
+}

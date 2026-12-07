@@ -1,0 +1,5 @@
+# 让本目录成为独立的 pnpm 工作区，不并入上级目录的工作区
+packages:
+  - "."
+allowBuilds:
+  esbuild: true
