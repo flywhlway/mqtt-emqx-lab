@@ -1,0 +1,104 @@
+{
+  "file": "dist/mqtt-emqx-guide.html",
+  "checkedAt": "2026-12-07T05:44:21.297Z",
+  "counts": {
+    "chapters": 11,
+    "sections": 41,
+    "diagrams": 26,
+    "widgets": 6,
+    "code": 10,
+    "tables": 27,
+    "toc": 52,
+    "cites": 64,
+    "brokenAnchors": 0
+  },
+  "checks": [
+    {
+      "name": "单文件体积",
+      "pass": true,
+      "detail": "1024 KB"
+    },
+    {
+      "name": "离线打开时没有任何网络请求",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "页面中没有外链的脚本、样式、图片、字体",
+      "pass": true
+    },
+    {
+      "name": "章节、图、交互组件全部渲染",
+      "pass": true,
+      "detail": "{\"chapters\":11,\"sections\":41,\"diagrams\":26,\"widgets\":6,\"code\":10,\"tables\":27,\"toc\":52,\"cites\":64,\"brokenAnchors\":0}"
+    },
+    {
+      "name": "页内锚点全部有效（目录、引用标记）",
+      "pass": true,
+      "detail": "目录项 52，引用标记 64"
+    },
+    {
+      "name": "滚动时目录高亮当前小节、进度条前进",
+      "pass": true,
+      "detail": "{\"active\":\"s-2-5\",\"pct\":\"20%\",\"bar\":20.46}"
+    },
+    {
+      "name": "全文搜索：按 / 聚焦，回车跳转并高亮命中词",
+      "pass": true,
+      "detail": "命中 8 个小节，跳到 #s-2-6，高亮 5 处"
+    },
+    {
+      "name": "代码块复制按钮",
+      "pass": true
+    },
+    {
+      "name": "报文构造器：改主题和 QoS 后字节实时变化",
+      "pass": true,
+      "detail": "字节数 65 → 33，首字节 0x34（PUBLISH QoS 2）"
+    },
+    {
+      "name": "QoS 动画：丢确认时 QoS 1 重复、QoS 2 不重复",
+      "pass": true,
+      "detail": "QoS 1 → 2重复；QoS 2 → 1正好一次"
+    },
+    {
+      "name": "主题匹配器：# 不匹配 $SYS，非法过滤器给出原因",
+      "pass": true,
+      "detail": "过滤器不合法：+ 必须独占一层"
+    },
+    {
+      "name": "架构探索器：分步讲解与节点详情",
+      "pass": true,
+      "detail": "⑦ Flink：按采集时间进入 10 秒窗口。如果这是一条迟"
+    },
+    {
+      "name": "重连风暴模拟：切换策略后重新计算",
+      "pass": true,
+      "detail": "指数退避 超过 240秒；加抖动 61秒"
+    },
+    {
+      "name": "容量估算器：默认模型 100 万辆、60% 在线、10 秒一条 → 6 万条/秒",
+      "pass": true,
+      "detail": "60,000条/秒"
+    },
+    {
+      "name": "深浅主题切换",
+      "pass": true
+    },
+    {
+      "name": "桌面端无横向滚动、无脚本报错",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "手机端（390×844）：目录抽屉可用，页面无横向滚动",
+      "pass": true,
+      "detail": "横向溢出 0px"
+    },
+    {
+      "name": "宽表格、图、代码在各自容器内横向滚动",
+      "pass": true,
+      "detail": "35 个容器可横向滚动，页面本身不动"
+    }
+  ]
+}
