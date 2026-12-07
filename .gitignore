@@ -1,13 +1,122 @@
-node_modules/
-.venv/
-__pycache__/
-*.pyc
+# ============================================================
+# mqtt-emqx-lab 忽略规则
+#
+# 约定：
+# - 交付物要入库：dist/mqtt-emqx-guide.html、reports/ 下的截图与测试日志、
+#   各子项目的锁文件（pnpm-lock.yaml、uv.lock）。
+# - demo/.env 只含本地教学用的演示值，刻意入库；其余 .env 一律忽略。
+# - 运行时生成的证书、API Key、认证引导文件都在 demo/.data/，不入库。
+# ============================================================
+
+# ---------- 操作系统 ----------
 .DS_Store
-demo/frontend/dist/
+._*
+.AppleDouble
+.LSOverride
+.Spotlight-V100
+.Trashes
+.fseventsd
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# ---------- 编辑器与 IDE ----------
+.idea/
+*.iml
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.history/
+*.swp
+*.swo
+*~
+.fleet/
+.zed/
+
+# ---------- AI 工具与设计钩子的本地状态 ----------
+.claude/settings.local.json
+.impeccable/
+
+# ---------- 环境变量与密钥 ----------
+.env
+.env.*
+!.env.example
+!demo/.env
+*.local
+*.pem
+*.key
+*.crt
+*.csr
+*.srl
+*.p12
+*.pfx
+*.jks
+*.keystore
+
+# ---------- 运行时数据（scripts/gen-runtime.sh 生成） ----------
 demo/.data/
-demo/emqx/certs/*.key
-.env.local
-test-results/
-playwright-report/
+
+# ---------- Docker ----------
+docker-compose.override.yml
+docker-compose.override.yaml
+compose.override.yml
+compose.override.yaml
+
+# ---------- Node / pnpm（demo/frontend、demo/e2e、tools/guide） ----------
+node_modules/
+.pnpm-store/
+.npm/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.eslintcache
+.stylelintcache
+*.tsbuildinfo
+
+# ---------- 前端构建产物 ----------
+# 只忽略前端工程的 dist；根目录 dist/ 存放离线手册，是交付物
+demo/frontend/dist/
+demo/frontend/dist-ssr/
+.vite/
+vite.config.*.timestamp-*
+
+# ---------- Python / uv（demo/backend） ----------
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+*.egg-info/
+.eggs/
+build/
 .pytest_cache/
 .ruff_cache/
+.mypy_cache/
+.pyright/
+.hypothesis/
+.tox/
+.nox/
+
+# ---------- 测试与覆盖率 ----------
+# Playwright 的正式截图写入 reports/screenshots/，这里只忽略它的临时产物
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+playwright/.auth/
+.coverage
+.coverage.*
+coverage/
+htmlcov/
+.nyc_output/
+
+# ---------- 日志与临时文件 ----------
+# reports/logs/ 下的 .txt 是测试取证，不受影响
+*.log
+*.tmp
+*.bak
+*.orig
+tmp/
+.cache/
